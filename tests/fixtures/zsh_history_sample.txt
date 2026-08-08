@@ -1,0 +1,5 @@
+: 1700000000:0;git status
+: 1700000005:2;rocm-smi --showmeminfo vram
+: 1700000010:0;export API_KEY=sk-abcdef0123456789abcdef0123456789
+: 1700000015:1;ssh user@remote.example.com
+: 1700000020:0;ls -la

@@ -1,0 +1,29 @@
+# Fetched at bootstrap/build time -- never committed. bin/ backends alone can
+# be hundreds of MB; see scripts/fetch-lemonade.sh.
+/vendor/lemonade/
+
+# Installed by scripts/install-opencode.sh -- a local (non-root) npm install,
+# node_modules alone is enough reason not to commit this.
+/vendor/opencode-ai/
+
+# Third-party frontend assets fetched by scripts/vendor-assets.sh.
+/frontend/dist/vendor/
+
+# Python virtualenv created by scripts/bootstrap.sh.
+.venv/
+__pycache__/
+*.pyc
+
+# Generated reports and Prompt Lab output (per-machine, not source).
+/reports/
+/prompts/
+/repo_audits/
+/folder_assist/
+
+# Lemonade model cache, if a tier-3 launch is pointed at a repo-local dir
+# during development.
+/.cache/lemonade/
+
+.pytest_cache/
+.ruff_cache/
+*.egg-info/

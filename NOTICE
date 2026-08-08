@@ -1,0 +1,24 @@
+halo-suite
+Copyright (c) 2026 halo-suite contributors
+Licensed under the MIT License. See LICENSE.
+
+This project incorporates source code adapted from:
+
+  strix-dash
+  https://github.com/rolandpascua-cloud/strix-dash
+  Copyright (c) 2026 strix-dash contributors
+  Licensed under the MIT License.
+
+  Specifically: backend/core/{runner,cache,errors,models,sysfs,ansi}.py and
+  backend/collectors/{memory,rocm,xrt,host}.py, and the Tailwind design
+  tokens in tailwind.config.js / frontend/src/css/input.css. Each adapted
+  file carries a header comment noting its origin.
+
+Third-party assets vendored under frontend/dist/vendor/ (xterm.js, marked)
+retain their own upstream licenses, shipped alongside them at fetch time by
+scripts/vendor-assets.sh. See frontend/dist/vendor/*/LICENSE.
+
+Embeddable Lemonade (vendor/lemonade/, fetched at build/bootstrap time by
+scripts/fetch-lemonade.sh, never committed) is a separate project:
+https://github.com/lemonade-sdk/lemonade -- see its own LICENSE inside the
+fetched archive.

@@ -1,0 +1,44 @@
+[Unit]
+Description=halo-suite — AI system state analyzer for AMD Strix Halo
+Documentation=https://github.com/<you>/halo-suite
+After=network.target
+
+[Service]
+Type=simple
+# A --user unit (see the [Install] target below), not a system service like
+# strix-dash's: this app never needs root. The embedded terminal spawns a PTY
+# as whichever user runs this unit, and backend/terminal/session.py already
+# strips sudo from that PTY's PATH -- running the unit itself as a system
+# service would just add a privilege boundary this app has no use for and one
+# more thing that could go wrong.
+#
+# %h resolves to the invoking user's home directory. Point this at wherever
+# you cloned the repo (this file assumes ~/halo-suite; edit if different).
+WorkingDirectory=%h/halo-suite
+ExecStart=%h/halo-suite/.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 10011 --workers 1
+Environment=PYTHONPATH=%h/halo-suite
+Restart=on-failure
+RestartSec=5s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=halo-suite
+
+# --- Filesystem --------------------------------------------------------------
+# Deliberately light-touch compared to a system unit: no ReadOnlyPaths lockdown
+# on the app's own tree, since a --user unit already only has this user's own
+# permissions, and the embedded terminal needs to freely exec whatever binaries
+# (opencode, aider, the user's normal shell environment) a real interactive
+# session would.
+ProtectHome=false
+PrivateTmp=true
+
+# --- Network -------------------------------------------------------------
+# Loopback-only, matches backend/config.py's HOST default and the CSRF
+# Origin allowlist in backend/main.py -- this unit does not change that, it
+# only reflects it.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=default.target

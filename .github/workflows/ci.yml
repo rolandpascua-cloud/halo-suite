@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # 3.10 is the declared floor (pyproject.toml); 3.12 is a current
+        # release. Neither runner has AMD hardware, ROCm, XRT, or a running
+        # Lemonade server -- the test suite is deliberately independent of
+        # all three (parsers run against captured fixtures, agent tests stub
+        # the client rather than hitting a live model), so this is a real
+        # correctness gate, not a smoke test that happens to pass.
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package + dev dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Confirm a WebSocket implementation is importable
+        # Bare uvicorn has no WS support; that would pass every HTTP test
+        # here and only fail live, at the terminal's handshake. Catch it now.
+        run: python -c "import websockets"
+
+      - name: ruff
+        run: ruff check .
+
+      - name: pytest
+        run: pytest -q
+
+  frontend-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm the committed CSS build is current
+        # frontend/dist/css/halo-suite.css is committed (see README's
+        # strict-offline rule) so a clone runs without Node at all. If a
+        # contributor edits input.css or a JS class list without rebuilding,
+        # this diff-check catches the drift here instead of it silently
+        # shipping stale styles.
+        #
+        # build-css.sh stamps a `built <UTC timestamp>` provenance line into
+        # the header on every run (by design, so "why does this look
+        # different?" is answerable from the file itself) -- that line
+        # differs on every invocation even with zero real changes, so it's
+        # excluded from the diff rather than the whole file.
+        run: |
+          tail -n +4 frontend/dist/css/halo-suite.css > /tmp/committed.css
+          ./scripts/build-css.sh
+          tail -n +4 frontend/dist/css/halo-suite.css > /tmp/rebuilt.css
+          diff -q /tmp/committed.css /tmp/rebuilt.css

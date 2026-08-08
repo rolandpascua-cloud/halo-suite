@@ -1,0 +1,43 @@
+name: Release
+
+# Triggered by pushing a version tag (e.g. `git tag v0.2.0 && git push --tags`).
+#
+# There is nothing to compile or bundle here: vendor/lemonade/ and
+# vendor/opencode-ai/ are fetched by each user's own ./scripts/bootstrap.sh at
+# install time (see README's Quick start), not baked into a release artifact.
+# A release of this project IS the tagged source tree, so this workflow's only
+# job is: run the full test suite one more time as a release gate, then
+# publish a GitHub Release pointing at that tag.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package + dev dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: ruff
+        run: ruff check .
+
+      - name: pytest
+        run: pytest -q
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            --title "${{ github.ref_name }}" \
+            --generate-notes

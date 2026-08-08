@@ -1,0 +1,20 @@
+z13ctl 0h
+z13ctl -h
+sudo apt install ./z13ctl_1.2.1_linux_amd64.deb 
+z13ctl profile --set balanced
+sudo z13ctl profile --set balanced
+sudo z13ctl setup
+sudo z13ctl profile --set balanced
+z13ctl
+z13ctl -v
+z13ctl list
+z13ctl 
+z13ctl fancurve
+z13ctl fancurve --reseet
+ls -l /opt/rocm
+/opt/rocm/bin/rocminfo
+cd /home/devuser/projects/example-app && sudo ./scripts/deploy.sh
+sudo xrt-smi configure --pmode performance
+sudo apt install gh && gh auth login
+cd /home/devuser/projects/example-app && sudo ./scripts/deploy.sh
+cd /home/devuser/projects/example-app && sudo ./scripts/deploy.sh

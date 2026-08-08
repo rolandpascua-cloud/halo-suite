@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>halo-suite</title>
+<link rel="stylesheet" href="/static/css/halo-suite.css">
+<link rel="stylesheet" href="/static/vendor/xterm.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>&#129302;</text></svg>">
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <header class="border-b border-ink-700 bg-ink-900/80 backdrop-blur sticky top-0 z-20 shrink-0">
+    <div class="px-5 py-2.5 flex items-center gap-5 flex-wrap">
+      <div class="flex items-baseline gap-2.5">
+        <span class="font-mono font-bold text-base tracking-tight text-ink-50">halo-suite</span>
+        <span id="host-name" class="text-xs text-ink-400 font-mono"></span>
+      </div>
+
+      <nav class="flex gap-1" role="tablist" aria-label="Sections">
+        <button class="tab tab-active" role="tab" data-page="overview">Overview</button>
+        <button class="tab" role="tab" data-page="analysis">Analysis</button>
+        <button class="tab" role="tab" data-page="promptlab">Prompt Lab</button>
+        <button class="tab" role="tab" data-page="repoaudit">Repo Audit</button>
+        <button class="tab" role="tab" data-page="folderassist">Folder Assistant</button>
+        <button class="tab" role="tab" data-page="terminal">Terminal</button>
+      </nav>
+
+      <div class="ml-auto flex items-center gap-3">
+        <div class="flex items-center gap-2 text-xs font-mono" title="Lemonade's currently loaded model and context size">
+          <span id="lemonade-model" class="text-ink-300">&hellip;</span>
+          <span id="lemonade-ctx" class="text-ink-500"></span>
+          <div id="lemonade-context-meter" class="flex items-center gap-1.5" hidden></div>
+          <span id="lemonade-status-text" class="text-accent-300"></span>
+          <div id="lemonade-progress" class="load-bar" hidden></div>
+        </div>
+        <span id="last-update" class="text-xs text-ink-500 font-mono"></span>
+        <span id="conn" class="badge badge-idle">&#9679; connecting</span>
+        <button id="refresh" class="btn" title="Force refresh all sources">&#8635; Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="grow p-4 min-h-0">
+    <!-- Auto-fit grid with NO max-width container -- see strix-dash's rationale
+         (frontend/src/index.html) for why: a centred max-w column leaves the
+         panel mostly black on an ultrawide display. -->
+    <section data-page="overview"
+             class="grid gap-4 items-start"
+             style="grid-template-columns:repeat(auto-fit,minmax(360px,1fr))">
+
+      <div class="card" style="min-height:15rem">
+        <div class="card-head"><span class="card-title">Host</span>
+          <span id="cpu-badge" class="badge badge-idle">&#8943;</span></div>
+        <div class="card-body" id="host-panel"></div>
+      </div>
+
+      <div class="card" style="min-height:15rem">
+        <div class="card-head"><span class="card-title">Unified memory</span>
+          <span id="mem-badge" class="badge badge-idle">&#8943;</span></div>
+        <div class="card-body" id="memory-panel"></div>
+      </div>
+
+      <div class="card" style="min-height:15rem">
+        <div class="card-head"><span class="card-title">GPU &mdash; gfx1151</span>
+          <span id="gpu-badge" class="badge badge-idle">&#8943;</span></div>
+        <div class="card-body" id="gpu-panel"></div>
+      </div>
+
+      <div class="card" style="min-height:15rem">
+        <div class="card-head"><span class="card-title">NPU &mdash; XDNA2</span>
+          <span id="npu-badge" class="badge badge-idle">&#8943;</span></div>
+        <div class="card-body" id="npu-panel"></div>
+      </div>
+    </section>
+
+    <section data-page="analysis" hidden
+             class="grid gap-4 items-start"
+             style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
+
+      <div class="card">
+        <div class="card-head flex-wrap gap-2">
+          <span class="card-title">System report</span>
+          <div class="ml-auto flex items-center gap-2">
+            <select id="model-select" class="bg-ink-950 border border-ink-700 rounded px-2 py-1
+                                              text-xs text-ink-200 font-mono" disabled>
+              <option value="">loading models&hellip;</option>
+            </select>
+            <input id="model-ctx-size" type="number" min="256" step="256" placeholder="ctx size"
+                   class="w-24 bg-ink-950 border border-ink-700 rounded px-2 py-1 text-xs text-ink-200 font-mono"
+                   title="Context size to load the model with. Leave blank for the server's default.">
+            <button id="model-load" class="btn text-xs" title="Load this model at the given context size before running">Load</button>
+            <button id="run-analysis" class="btn btn-accent">Execute AI Snapshot</button>
+            <button id="cancel-analysis" class="btn" hidden>Cancel</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="analysis-stages" class="flex gap-2 mb-3 flex-wrap" hidden></div>
+          <div id="analysis-report" class="max-w-none">
+            <p class="text-ink-500 text-sm">Pick a model and run a snapshot to generate a report.</p>
+          </div>
+          <div id="analysis-usage" class="mt-4 pt-3 border-t border-ink-700" hidden></div>
+        </div>
+      </div>
+
+      <div class="card" style="min-height:15rem">
+        <div class="card-head"><span class="card-title">Report history</span></div>
+        <div class="card-body" id="report-history">
+          <p class="text-ink-500 text-xs">No reports yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <section data-page="promptlab" hidden
+             class="grid gap-4 items-start"
+             style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
+
+      <div class="card">
+        <div class="card-head flex-wrap gap-2">
+          <span class="card-title">Prompt Lab</span>
+          <div class="ml-auto flex items-center gap-2">
+            <select id="pl-model" class="bg-ink-950 border border-ink-700 rounded px-2 py-1
+                                          text-xs text-ink-200 font-mono" disabled>
+              <option value="">loading models&hellip;</option>
+            </select>
+            <input id="pl-ctx-size" type="number" min="256" step="256" placeholder="ctx size"
+                   class="w-24 bg-ink-950 border border-ink-700 rounded px-2 py-1 text-xs text-ink-200 font-mono"
+                   title="Context size to load the model with. Leave blank for the server's default.">
+            <button id="pl-model-load" class="btn text-xs" title="Load this model at the given context size before optimizing">Load</button>
+            <button id="pl-run" class="btn btn-accent">Optimize</button>
+            <button id="pl-cancel" class="btn" hidden>Cancel</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <label for="pl-idea" class="block text-xs text-ink-400 mb-1">
+            Rough idea &mdash; one line is enough
+          </label>
+          <textarea id="pl-idea" rows="3"
+                    class="w-full bg-ink-950 border border-ink-700 rounded px-3 py-2 text-sm
+                           text-ink-100 font-mono resize-y mb-4"
+                    placeholder="an agent that reviews my Debian package upgrades for risk"></textarea>
+          <div id="pl-rating" class="text-xs text-ink-400 mb-3"></div>
+          <div id="pl-output" class="max-w-none">
+            <p class="text-ink-500 text-sm">
+              Describe an agent you want, and this expands it into a structured
+              prompt (Role / Objective &amp; Constraints / Instructions / Output Format)
+              with a breakdown of the design decisions.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-4 min-w-0">
+        <div class="card">
+          <div class="card-head flex-wrap gap-2">
+            <span class="card-title">Saved prompts</span>
+            <div class="ml-auto flex gap-1">
+              <button id="pl-export-json" class="btn text-xs" title="Download all sessions as JSON">JSON</button>
+              <button id="pl-export-md" class="btn text-xs" title="Download all sessions as Markdown">MD</button>
+            </div>
+          </div>
+          <div class="card-body" id="pl-history" style="max-height:16rem">
+            <p class="text-ink-500 text-xs">No saved prompts yet.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Telemetry</span></div>
+          <div class="card-body" id="pl-telemetry">
+            <p class="text-ink-500 text-xs">No runs recorded yet.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Activity</span></div>
+          <div class="card-body font-mono text-[0.65rem] leading-relaxed"
+               id="pl-logs" style="max-height:14rem">
+            <p class="text-ink-500">Waiting for activity&hellip;</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section data-page="repoaudit" hidden
+             class="grid gap-4 items-start"
+             style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
+
+      <div class="card">
+        <div class="card-head flex-wrap gap-2">
+          <span class="card-title">Repo Audit</span>
+          <div class="ml-auto flex items-center gap-2">
+            <select id="ra-model" class="bg-ink-950 border border-ink-700 rounded px-2 py-1
+                                          text-xs text-ink-200 font-mono" disabled>
+              <option value="">loading models&hellip;</option>
+            </select>
+            <input id="ra-ctx-size" type="number" min="256" step="256" placeholder="ctx size"
+                   class="w-24 bg-ink-950 border border-ink-700 rounded px-2 py-1 text-xs text-ink-200 font-mono"
+                   title="Context size to load the model with. Leave blank for the server's default.">
+            <button id="ra-model-load" class="btn text-xs" title="Load this model at the given context size before auditing">Load</button>
+            <button id="ra-run" class="btn btn-accent">Run Audit</button>
+            <button id="ra-cancel" class="btn" hidden>Cancel</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <label for="ra-path" class="block text-xs text-ink-400 mb-1">
+            Local repository path
+          </label>
+          <div class="flex gap-2 mb-1">
+            <input id="ra-path" type="text"
+                   class="flex-1 bg-ink-950 border border-ink-700 rounded px-3 py-2 text-sm
+                          text-ink-100 font-mono"
+                   placeholder="/home/user/projects/my-repo">
+            <button id="ra-validate" class="btn text-xs">Validate</button>
+          </div>
+          <div id="ra-path-status" class="text-xs mb-3"></div>
+          <div id="ra-stages" class="flex gap-2 mb-3 flex-wrap" hidden></div>
+          <div id="ra-report" class="max-w-none">
+            <p class="text-ink-500 text-sm">Point this at a local repository and run an audit to generate a report.</p>
+          </div>
+          <div id="ra-usage" class="mt-4 pt-3 border-t border-ink-700" hidden></div>
+        </div>
+      </div>
+
+      <div class="card" style="min-height:15rem">
+        <div class="card-head"><span class="card-title">Audit history</span></div>
+        <div class="card-body" id="ra-history">
+          <p class="text-ink-500 text-xs">No audits yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <section data-page="folderassist" hidden
+             class="grid gap-4 items-start"
+             style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
+
+      <div class="card">
+        <div class="card-head flex-wrap gap-2">
+          <span class="card-title">Folder Assistant</span>
+          <div class="ml-auto flex items-center gap-2">
+            <select id="fa-model" class="bg-ink-950 border border-ink-700 rounded px-2 py-1
+                                          text-xs text-ink-200 font-mono" disabled>
+              <option value="">loading models&hellip;</option>
+            </select>
+            <input id="fa-ctx-size" type="number" min="256" step="256" placeholder="ctx size"
+                   class="w-24 bg-ink-950 border border-ink-700 rounded px-2 py-1 text-xs text-ink-200 font-mono"
+                   title="Context size to load the model with. Leave blank for the server's default.">
+            <button id="fa-model-load" class="btn text-xs" title="Load this model at the given context size before asking">Load</button>
+            <button id="fa-run" class="btn btn-accent">Ask</button>
+            <button id="fa-cancel" class="btn" hidden>Cancel</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <label for="fa-path" class="block text-xs text-ink-400 mb-1">
+            Target folder path
+          </label>
+          <div class="flex gap-2 mb-1">
+            <input id="fa-path" type="text"
+                   class="flex-1 bg-ink-950 border border-ink-700 rounded px-3 py-2 text-sm
+                          text-ink-100 font-mono"
+                   placeholder="/home/user/projects/my-folder">
+            <button id="fa-validate" class="btn text-xs">Validate</button>
+          </div>
+          <div id="fa-path-status" class="text-xs mb-3"></div>
+          <label for="fa-query" class="block text-xs text-ink-400 mb-1">
+            Question or request &mdash; open-ended, whatever you need from this folder
+          </label>
+          <textarea id="fa-query" rows="3"
+                    class="w-full bg-ink-950 border border-ink-700 rounded px-3 py-2 text-sm
+                           text-ink-100 font-mono resize-y mb-4"
+                    placeholder="which files here handle authentication, and are they consistent with each other?"></textarea>
+          <div id="fa-stages" class="flex gap-2 mb-3 flex-wrap" hidden></div>
+          <div id="fa-answer" class="max-w-none">
+            <p class="text-ink-500 text-sm">Point this at a local folder, ask anything about it, and get an answer grounded in its actual contents.</p>
+          </div>
+          <div id="fa-usage" class="mt-4 pt-3 border-t border-ink-700" hidden></div>
+        </div>
+      </div>
+
+      <div class="card" style="min-height:15rem">
+        <div class="card-head"><span class="card-title">Session history</span></div>
+        <div class="card-body" id="fa-history">
+          <p class="text-ink-500 text-xs">No sessions yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <section data-page="terminal" hidden>
+      <div class="card" style="min-height:24rem">
+        <div class="card-head"><span class="card-title">Embedded agent</span></div>
+        <div class="card-body p-0" id="terminal-panel"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-ink-700 px-5 py-1.5 text-[0.68rem] text-ink-500
+                 font-mono flex gap-4 flex-wrap shrink-0">
+    <span>halo-suite</span>
+  </footer>
+
+  <script src="/static/vendor/marked.min.js"></script>
+  <script src="/static/vendor/xterm.min.js"></script>
+  <script src="/static/vendor/xterm-addon-fit.min.js"></script>
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  /* The [hidden] attribute must beat layout utilities.
+     The UA stylesheet's [hidden] { display: none } loses on specificity to
+     Tailwind's .grid { display: grid }, so a hidden section carrying a layout
+     class stays on screen. Every page section has one, which made inactive
+     pages bleed into the active one. */
+  [hidden] {
+    display: none !important;
+  }
+  body {
+    @apply bg-ink-950 text-ink-100 antialiased;
+    font-feature-settings: "tnum" 1;
+  }
+  /* Digits in tables and readouts must not jitter as values update. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-ink-900 border border-ink-700 rounded-md flex flex-col min-h-0;
+  }
+  .card-head {
+    @apply flex items-baseline justify-between gap-3 px-4 py-2.5
+           border-b border-ink-700 shrink-0;
+  }
+  .card-title {
+    @apply text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400;
+  }
+  .card-body {
+    @apply p-4 overflow-auto grow min-h-0;
+  }
+
+  .kv {
+    @apply flex items-baseline justify-between gap-4 py-1
+           border-b border-ink-800/60 last:border-0;
+  }
+  .kv-k {
+    @apply text-ink-400 text-sm shrink-0;
+  }
+  .kv-v {
+    @apply text-ink-100 text-sm font-medium text-right tabular break-all;
+  }
+
+  /* Status colours are always paired with a glyph -- never colour alone. */
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded px-2 py-0.5
+           text-[0.68rem] font-semibold uppercase tracking-wide whitespace-nowrap;
+  }
+  .badge-ok    { @apply bg-ok-500/15   text-ok-300; }
+  .badge-warn  { @apply bg-warn-500/15 text-warn-300; }
+  .badge-crit  { @apply bg-crit-500/15 text-crit-300; }
+  .badge-idle  { @apply bg-ink-700/60  text-ink-300; }
+
+  .meter {
+    @apply h-1.5 w-full rounded-full bg-ink-700 overflow-hidden;
+  }
+  .meter-fill {
+    @apply h-full rounded-full transition-[width] duration-500 ease-out;
+  }
+
+  .btn {
+    @apply inline-flex items-center gap-2 rounded px-3 py-1.5 text-sm font-medium
+           border border-ink-600 bg-ink-800 text-ink-100
+           hover:bg-ink-700 hover:border-ink-500
+           focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-500
+           disabled:opacity-40 disabled:cursor-not-allowed transition-colors;
+  }
+  .btn-accent {
+    @apply border-accent-600 bg-accent-600 text-ink-50 hover:bg-accent-500 hover:border-accent-500;
+  }
+
+  /* Markdown rendering for #analysis-report. No Tailwind Typography plugin
+     installed (see tailwind.config.js), so this is hand-rolled rather than
+     relying on `prose` classes that would silently do nothing. */
+  #analysis-report h1, #analysis-report h2, #analysis-report h3 {
+    @apply font-semibold text-ink-50 mt-4 mb-2 first:mt-0;
+  }
+  #analysis-report h1 { @apply text-lg; }
+  #analysis-report h2 { @apply text-base; }
+  #analysis-report h3 { @apply text-sm uppercase tracking-wide text-ink-300; }
+  #analysis-report p  { @apply text-sm text-ink-200 leading-relaxed mb-2; }
+  #analysis-report ul, #analysis-report ol { @apply text-sm text-ink-200 pl-5 mb-2 space-y-1; }
+  #analysis-report ul { @apply list-disc; }
+  #analysis-report ol { @apply list-decimal; }
+  #analysis-report code {
+    @apply bg-ink-950 border border-ink-700 rounded px-1 py-0.5 text-xs font-mono text-accent-300;
+  }
+  #analysis-report pre {
+    @apply bg-ink-950 border border-ink-700 rounded p-3 overflow-x-auto mb-3;
+  }
+  #analysis-report pre code { @apply bg-transparent border-0 p-0; }
+  #analysis-report table { @apply w-full text-xs mb-3 border-collapse; }
+  #analysis-report th, #analysis-report td {
+    @apply text-left py-1 px-2 border-b border-ink-800/60;
+  }
+  #analysis-report th { @apply text-ink-500 font-normal; }
+  #analysis-report hr { @apply border-ink-700 my-3; }
+  #analysis-report strong { @apply text-ink-50 font-semibold; }
+
+  .tab {
+    @apply px-3 py-2 text-sm font-medium text-ink-400 border-b-2 border-transparent
+           hover:text-ink-100 focus-visible:outline focus-visible:outline-2
+           focus-visible:outline-accent-500 transition-colors cursor-pointer;
+  }
+  .tab-active {
+    @apply text-ink-50 border-accent-500;
+  }
+
+  .stale {
+    @apply opacity-45 saturate-50 transition-opacity;
+  }
+
+  /* Lemonade model-load progress: indeterminate, not a fake percentage --
+     the server reports no granular load progress, so a scanning bar is
+     honest about what is actually known (in progress, duration unknown). */
+  .load-bar {
+    @apply relative w-20 h-1.5 rounded-full bg-ink-700 overflow-hidden;
+  }
+  .load-bar::after {
+    content: "";
+    @apply absolute inset-y-0 w-1/3 rounded-full bg-accent-500;
+    animation: load-bar-scan 1.1s ease-in-out infinite;
+  }
+  @keyframes load-bar-scan {
+    0%   { left: -35%; }
+    100% { left: 100%; }
+  }
+}

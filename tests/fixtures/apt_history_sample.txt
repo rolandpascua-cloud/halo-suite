@@ -1,0 +1,20 @@
+Remove: gir1.2-json-1.0:amd64 (1.10.6+ds-2), libwoff1:amd64 (1.0.2-2+b2), libftdi1-2:amd64 (1.5-10), libjaylink0:amd64 (0.4.0-1), libpassim1:amd64 (0.1.10-3+nimbus2~3+nimbus1+1+g94d1613bvdebian13.1), libflashrom1:amd64 (1.4.0-3), libjcat1:amd64 (0.2.3-1)
+End-Date: 2026-08-01  21:07:44
+
+Start-Date: 2026-08-02  04:13:28
+Commandline: apt install ./abacusai-app_2.0.0_amd64.deb
+Requested-By: devuser (1001)
+Install: da-desktop:amd64 (2.0.0)
+End-Date: 2026-08-02  04:13:35
+
+Start-Date: 2026-08-02  08:35:33
+Commandline: apt install gh
+Requested-By: devuser (1001)
+Install: gh:amd64 (2.46.0-3)
+End-Date: 2026-08-02  08:35:34
+
+Start-Date: 2026-08-02  09:32:35
+Commandline: apt install ./z13ctl_1.2.1_linux_amd64.deb
+Requested-By: devuser (1001)
+Install: z13ctl:amd64 (1.2.1)
+End-Date: 2026-08-02  09:32:35
